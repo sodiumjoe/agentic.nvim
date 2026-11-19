@@ -906,10 +906,31 @@ end
 --- callback and moves the state to "disconnected", which `_connect()` requires.
 --- Sessions are not restored here; the caller re-establishes them once the
 --- client reaches "ready" again (via `when_ready`).
-function ACPClient:reconnect()
-    self.transport:stop()
+--- The creator's `on_ready` is not re-run: it belonged to the first connection.
+--- The optional `on_ready` also runs when the handshake fails, so the caller's
+--- requests fail through the disconnected guard instead of waiting forever.
+--- @param on_ready fun(client: agentic.acp.ACPClient)|nil
+function ACPClient:reconnect(on_ready)
+    pcall(function()
+        self.transport:stop()
+    end)
+    if self.state ~= "disconnected" then
+        self:_set_state("disconnected")
+    end
     self.reconnect_count = 0
+    self._on_ready = function() end
     self:_connect()
+
+    if not on_ready then
+        return
+    end
+    if self.state == "error" or self.state == "disconnected" then
+        on_ready(self)
+        return
+    end
+    self:when_ready(on_ready, function()
+        on_ready(self)
+    end)
 end
 
 --- @param method string
