@@ -79,7 +79,8 @@ Use only the normal write path outside these cases.
 - `replay_history_messages` does not re-issue ACP `send_prompt`.
 - `write_restoring_message` calls `write_message()`, not
   `write_message_chunk()`. Each replayed `user_message_chunk` becomes its own
-  message; do not reassemble chunks.
+  message; do not reassemble chunks. Live chunks take this path only when the
+  provider sets `render_live_user_messages`; otherwise they are ignored.
 - Adding a bulk-write path requires a new row here and a test in a
   `describe()` block named after the invariant it protects.
 
