@@ -25,6 +25,10 @@ stateDiagram-v2
   forever when the provider dies.
 - Flush `when_ready` callbacks registered before ready at the transition.
 - Run `when_ready` callbacks registered after ready through `vim.schedule`.
+- Run `__on_state_change` on each real transition before both drains. It may
+  run in a fast event and is `pcall`-guarded: a throwing override is reported
+  and the drains still run. Regression:
+  `lua/agentic/acp/acp_client.test.lua::"fails pending callbacks when the hook throws"`.
 
 ## Sync vs async dispatch
 
