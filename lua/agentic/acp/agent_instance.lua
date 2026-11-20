@@ -52,7 +52,8 @@ function AgentInstance.get_instance(provider_name, on_ready)
         "Creating new ACP agent instance for provider: " .. provider_name
     )
 
-    client = ACPClient:new(config, on_ready or function() end, function(agent)
+    local Class = config.client_class or ACPClient
+    client = Class:new(config, on_ready or function() end, function(agent)
         require("agentic.session_registry").reconnect_agent(agent, true)
     end)
     AgentInstance._instances[provider_name] = client
