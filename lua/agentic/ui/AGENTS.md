@@ -27,4 +27,9 @@ status-animation traps: skill `agentic-ui-message-writer`.
 ## Window and layout hard rules
 
 - Redirect foreign buffers in widget windows via `BufferGuard` to a non-widget
-  window in the same tabpage.
+  window in the same tabpage. When the tabpage has none, `BufferGuard` creates
+  one through `ChatWidget:open_editor_window`, which splits from a widget
+  window and, called without a buffer, shows the first readable oldfile under
+  the cwd, else a new scratch buffer. `hide` and `destroy` use the same function
+  for their fallback window, except in `stacked` (skill
+  `agentic-ui-widget-lifecycle`).

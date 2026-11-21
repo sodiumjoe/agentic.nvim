@@ -47,6 +47,23 @@ test or delete the transition.
   `open_editor_window`. Skipping this closes the user's tabpage: closing the last
   window of a non-current tabpage closes that tabpage silently, and E444 only
   fires when it is also the last tabpage. See `ChatWidget:hide`.
+- `open_editor_window` puts the first readable oldfile under the cwd in the
+  window it opens, else a new scratch buffer. In every position but `stacked`,
+  that is what a widget-only tab falls back to.
+- A `stacked` widget that is alone in its tab falls back to an empty marked
+  scratch window, and the next `stacked` show reclaims it while it is
+  untouched. `ChatWidget:_open_fallback_scratch` marks it with
+  `vim.w[winid].agentic_fallback_bufnr`. Run
+  `ChatWidget:_reclaim_fallback_windows` only on a `show` that opened the
+  widget's windows from a hidden state, never on `rerender` or a `show` that
+  reused visible windows: reclaiming on every `show` closes a fallback the user
+  is looking at. A window qualifies only while it still shows the marked buffer,
+  unnamed, unmodified and a single empty line; without the marker check the
+  reclaim closes the user's own empty `:tabnew` window.
+- `SessionRegistry` replacement (`/new`, provider switch, restore, reattach)
+  anchors the target on `find_first_non_widget_window` in the source's tabpage.
+  A visible source with no such window rolls the replacement back and destroys
+  the target, which is the second way a widget-only tab fails.
 - A caller that reaches `hide` across an async boundary MUST pass the tabpage it
   captured before the defer, as `hide(keep_insert, tabpage)`. `WinClosed` fires
   on `win_nrs.chat` and invalidates it before the scheduled `hide` runs; without
