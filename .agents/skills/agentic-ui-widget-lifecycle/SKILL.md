@@ -72,6 +72,17 @@ test or delete the transition.
   `find_first_non_widget_window` finds nothing; `_ensure_fallback_window` would
   skip it beside a quickfix or help window, which keeps the tab alive but is no
   anchor.
+- Replacement focus: the window that was current when the replacement started
+  is usually a source widget window, and it closes inside the `nvim_win_call`.
+  `nvim_win_call` then returns to a window chosen by the order the source's
+  windows closed. `WidgetLayout.close` walks `win_nrs` with `pairs`, and
+  LuaJIT randomizes that order per process, so the landing window can be the
+  source's hidden chat float, which the user cannot leave by window
+  navigation. After the placement, `commit_replacement` moves focus to the
+  target's input window, else its chat, in the current tabpage, whenever the
+  current window is unusable, floating, hidden or unfocusable. A normal window
+  keeps focus, so a side-layout replacement started from an editor window stays
+  there.
 - A caller that reaches `hide` across an async boundary MUST pass the tabpage it
   captured before the defer, as `hide(keep_insert, tabpage)`. `WinClosed` fires
   on `win_nrs.chat` and invalidates it before the scheduled `hide` runs; without
