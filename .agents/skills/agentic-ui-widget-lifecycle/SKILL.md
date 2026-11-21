@@ -44,9 +44,10 @@ test or delete the transition.
   option. `show` on a visible widget reuses its live windows; it reopens nothing.
 - Before closing widget windows, `hide` ensures a non-widget fallback window
   exists in the same tabpage. If `has_non_agentic_window` returns false, call
-  `open_editor_window`. Skipping this closes the user's tabpage: closing the last
-  window of a non-current tabpage closes that tabpage silently, and E444 only
-  fires when it is also the last tabpage. See `ChatWidget:hide`.
+  `open_editor_window` (except `stacked`, below). Skipping this closes the
+  user's tabpage: closing the last window of a non-current tabpage closes that
+  tabpage silently, and E444 only fires when it is also the last tabpage. See
+  `ChatWidget:hide`.
 - `open_editor_window` puts the first readable oldfile under the cwd in the
   window it opens, else a new scratch buffer. In every position but `stacked`,
   that is what a widget-only tab falls back to.
@@ -61,9 +62,16 @@ test or delete the transition.
   unnamed, unmodified and a single empty line; without the marker check the
   reclaim closes the user's own empty `:tabnew` window.
 - `SessionRegistry` replacement (`/new`, provider switch, restore, reattach)
-  anchors the target on `find_first_non_widget_window` in the source's tabpage.
-  A visible source with no such window rolls the replacement back and destroys
-  the target, which is the second way a widget-only tab fails.
+  requires a non-widget anchor: it shows the target inside `nvim_win_call` on
+  `find_first_non_widget_window` in the source's tabpage. A visible source with
+  no such window rolls the replacement back and destroys the target. A
+  `stacked` source supplies a reclaimable fallback instead:
+  `ChatWidget:ensure_fallback_window` opens the marked scratch, and the
+  target's `show` reclaims it from inside that `nvim_win_call`, so the tab stays
+  widget-only. The public wrapper creates the scratch whenever
+  `find_first_non_widget_window` finds nothing; `_ensure_fallback_window` would
+  skip it beside a quickfix or help window, which keeps the tab alive but is no
+  anchor.
 - A caller that reaches `hide` across an async boundary MUST pass the tabpage it
   captured before the defer, as `hide(keep_insert, tabpage)`. `WinClosed` fires
   on `win_nrs.chat` and invalidates it before the scheduled `hide` runs; without
