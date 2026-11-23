@@ -267,6 +267,153 @@ local function open_or_resize_dynamic_window(
     WindowDecoration.render_header(bufnr, window_name)
 end
 
+--- @param buf_nrs agentic.ui.ChatWidget.BufNrs
+--- @param win_nrs agentic.ui.ChatWidget.WinNrs
+--- @param position agentic.UserConfig.Windows.Position
+--- @param expected_tabpage integer
+--- @param with_close fun(fn: fun())|nil
+local function show_side_panels(
+    buf_nrs,
+    win_nrs,
+    position,
+    expected_tabpage,
+    with_close
+)
+    local is_bottom = position == "bottom"
+    open_or_resize_dynamic_window(buf_nrs, win_nrs, "code", {
+        win = is_bottom and win_nrs.input or win_nrs.chat,
+        split = "below",
+    }, Config.windows.code.max_height, position, expected_tabpage, with_close)
+
+    local ref_win = is_bottom and (win_nrs.code or win_nrs.input)
+        or win_nrs.input
+
+    open_or_resize_dynamic_window(buf_nrs, win_nrs, "files", {
+        win = ref_win,
+        split = is_bottom and "below" or "above",
+    }, Config.windows.files.max_height, position, expected_tabpage, with_close)
+
+    ref_win = is_bottom and (win_nrs.files or win_nrs.code or win_nrs.input)
+        or win_nrs.input
+
+    open_or_resize_dynamic_window(
+        buf_nrs,
+        win_nrs,
+        "diagnostics",
+        {
+            win = ref_win,
+            split = is_bottom and "below" or "above",
+        },
+        Config.windows.diagnostics.max_height,
+        position,
+        expected_tabpage,
+        with_close
+    )
+
+    if Config.windows.todos.display then
+        ref_win = is_bottom
+                and (win_nrs.diagnostics or win_nrs.files or win_nrs.code or win_nrs.input)
+            or win_nrs.chat
+
+        open_or_resize_dynamic_window(
+            buf_nrs,
+            win_nrs,
+            "todos",
+            {
+                win = ref_win,
+                split = "below",
+            },
+            Config.windows.todos.max_height,
+            position,
+            expected_tabpage,
+            with_close
+        )
+    end
+end
+
+--- @type agentic.ui.ChatWidget.PanelNames[]
+local STACKED_PANELS = { "code", "files", "diagnostics", "todos" }
+
+--- @param buf_nrs agentic.ui.ChatWidget.BufNrs
+--- @param win_nrs agentic.ui.ChatWidget.WinNrs
+--- @param expected_tabpage integer
+--- @param with_close fun(fn: fun())|nil
+local function show_stacked_panels(
+    buf_nrs,
+    win_nrs,
+    expected_tabpage,
+    with_close
+)
+    local wanted = {}
+    local unchanged = true
+    for _, name in ipairs(STACKED_PANELS) do
+        local shown = (name ~= "todos" or Config.windows.todos.display)
+            and not BufHelpers.is_buffer_empty(buf_nrs[name])
+        if shown then
+            wanted[#wanted + 1] = name
+        end
+        if shown ~= is_in_tabpage(win_nrs[name], expected_tabpage) then
+            unchanged = false
+        end
+    end
+
+    if not unchanged then
+        for _, name in ipairs(STACKED_PANELS) do
+            local winid = win_nrs[name]
+            win_nrs[name] = nil
+            close_layout_window(winid, with_close)
+        end
+
+        local input_width = vim.api.nvim_win_get_width(win_nrs.input)
+        local ratio = tonumber(Config.windows.stack_width_ratio) or 0.4
+        local previous
+        for _, name in ipairs(wanted) do
+            local opts = previous
+                    and { win = previous, split = "below", height = 1 }
+                or {
+                    win = win_nrs.input,
+                    split = "right",
+                    width = math.max(
+                        1,
+                        math.min(
+                            math.floor(input_width * ratio),
+                            input_width - 1
+                        )
+                    ),
+                }
+            previous = open_win(
+                buf_nrs[name],
+                false,
+                opts,
+                name,
+                { winfixheight = false }
+            )
+            win_nrs[name] = previous
+        end
+        BufHelpers.win_set_height(
+            win_nrs.input,
+            WidgetLayout.calculate_height(Config.windows.input.height)
+        )
+    end
+
+    for index, name in ipairs(wanted) do
+        if index < #wanted then
+            local winid = win_nrs[name]
+            ---@cast winid integer
+            BufHelpers.win_set_height(
+                winid,
+                calculate_dynamic_height(
+                    winid,
+                    buf_nrs[name],
+                    Config.windows[name].max_height,
+                    "stacked"
+                )
+            )
+        end
+        WindowDecoration.render_header(buf_nrs[name], name)
+    end
+end
+
 --- @param params agentic.ui.WidgetLayout.Params
 --- @param position agentic.UserConfig.Windows.Position
 local function show_layout(params, position)
@@ -329,50 +476,12 @@ local function show_layout(params, position)
         winfixheight = not is_bottom,
     }, expected_tabpage, with_close)
 
-    open_or_resize_dynamic_window(buf_nrs, win_nrs, "code", {
-        win = is_bottom and win_nrs.input or win_nrs.chat,
-        split = "below",
-    }, Config.windows.code.max_height, position, expected_tabpage, with_close)
-
-    local ref_win = is_bottom and (win_nrs.code or win_nrs.input)
-        or win_nrs.input
-
-    open_or_resize_dynamic_window(buf_nrs, win_nrs, "files", {
-        win = ref_win,
-        split = is_bottom and "below" or "above",
-    }, Config.windows.files.max_height, position, expected_tabpage, with_close)
-
-    ref_win = is_bottom and (win_nrs.files or win_nrs.code or win_nrs.input)
-        or win_nrs.input
-
-    open_or_resize_dynamic_window(
-        buf_nrs,
-        win_nrs,
-        "diagnostics",
-        {
-            win = ref_win,
-            split = is_bottom and "below" or "above",
-        },
-        Config.windows.diagnostics.max_height,
-        position,
-        expected_tabpage,
-        with_close
-    )
-
-    if Config.windows.todos.display then
-        ref_win = is_bottom
-                and (win_nrs.diagnostics or win_nrs.files or win_nrs.code or win_nrs.input)
-            or win_nrs.chat
-
-        open_or_resize_dynamic_window(
+    if is_stacked then
+        show_stacked_panels(buf_nrs, win_nrs, expected_tabpage, with_close)
+    else
+        show_side_panels(
             buf_nrs,
             win_nrs,
-            "todos",
-            {
-                win = ref_win,
-                split = "below",
-            },
-            Config.windows.todos.max_height,
             position,
             expected_tabpage,
             with_close

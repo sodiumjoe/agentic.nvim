@@ -411,85 +411,95 @@ describe("agentic.ui.ChatWidget", function()
                 assert.is_nil(widget.win_nrs.todos)
             end)
 
-            it("caps window height at max_height", function()
-                local lines = {}
-                for i = 1, 23 do
-                    lines[i] = "line" .. i
-                end
-                fill_buffer(widget, "code", lines)
-
-                widget:show()
-
-                local height = vim.api.nvim_win_get_height(widget.win_nrs.code)
-                assert.equal(15, height)
-            end)
-
-            it(
-                string.format("dynamic window uses %d line(s) padding", padding),
-                function()
-                    fill_buffer(widget, "code", { "line1", "line2", "line3" })
+            if position ~= "stacked" then
+                it("caps window height at max_height", function()
+                    local lines = {}
+                    for i = 1, 23 do
+                        lines[i] = "line" .. i
+                    end
+                    fill_buffer(widget, "code", lines)
 
                     widget:show()
 
                     local height =
                         vim.api.nvim_win_get_height(widget.win_nrs.code)
-                    assert.equal(3 + padding, height)
-                end
-            )
+                    assert.equal(15, height)
+                end)
 
-            it("resizes window when content changes", function()
-                fill_buffer(widget, "code", { "line1", "line2", "line3" })
+                it(
+                    string.format(
+                        "dynamic window uses %d line(s) padding",
+                        padding
+                    ),
+                    function()
+                        fill_buffer(
+                            widget,
+                            "code",
+                            { "line1", "line2", "line3" }
+                        )
 
-                widget:show()
-                assert.equal(
-                    3 + padding,
-                    vim.api.nvim_win_get_height(widget.win_nrs.code)
+                        widget:show()
+
+                        local height =
+                            vim.api.nvim_win_get_height(widget.win_nrs.code)
+                        assert.equal(3 + padding, height)
+                    end
                 )
 
-                vim.api.nvim_buf_set_lines(
-                    widget.buf_nrs.code,
-                    3,
-                    3,
-                    false,
-                    { "line4", "line5", "line6", "line7" }
-                )
+                it("resizes window when content changes", function()
+                    fill_buffer(widget, "code", { "line1", "line2", "line3" })
 
-                widget:show({ focus_prompt = false })
+                    widget:show()
+                    assert.equal(
+                        3 + padding,
+                        vim.api.nvim_win_get_height(widget.win_nrs.code)
+                    )
 
-                assert.equal(
-                    7 + padding,
-                    vim.api.nvim_win_get_height(widget.win_nrs.code)
-                )
-            end)
+                    vim.api.nvim_buf_set_lines(
+                        widget.buf_nrs.code,
+                        3,
+                        3,
+                        false,
+                        { "line4", "line5", "line6", "line7" }
+                    )
 
-            it("shrinks window when content is removed", function()
-                fill_buffer(
-                    widget,
-                    "code",
-                    { "line1", "line2", "line3", "line4", "line5" }
-                )
+                    widget:show({ focus_prompt = false })
 
-                widget:show()
-                assert.equal(
-                    5 + padding,
-                    vim.api.nvim_win_get_height(widget.win_nrs.code)
-                )
+                    assert.equal(
+                        7 + padding,
+                        vim.api.nvim_win_get_height(widget.win_nrs.code)
+                    )
+                end)
 
-                vim.api.nvim_buf_set_lines(
-                    widget.buf_nrs.code,
-                    0,
-                    -1,
-                    false,
-                    { "line1", "line2" }
-                )
+                it("shrinks window when content is removed", function()
+                    fill_buffer(
+                        widget,
+                        "code",
+                        { "line1", "line2", "line3", "line4", "line5" }
+                    )
 
-                widget:show({ focus_prompt = false })
+                    widget:show()
+                    assert.equal(
+                        5 + padding,
+                        vim.api.nvim_win_get_height(widget.win_nrs.code)
+                    )
 
-                assert.equal(
-                    2 + padding,
-                    vim.api.nvim_win_get_height(widget.win_nrs.code)
-                )
-            end)
+                    vim.api.nvim_buf_set_lines(
+                        widget.buf_nrs.code,
+                        0,
+                        -1,
+                        false,
+                        { "line1", "line2" }
+                    )
+
+                    widget:show({ focus_prompt = false })
+
+                    assert.equal(
+                        2 + padding,
+                        vim.api.nvim_win_get_height(widget.win_nrs.code)
+                    )
+                end)
+            end
 
             describe("show() re-renders dynamic windows", function()
                 it("closes window when buffer becomes empty", function()

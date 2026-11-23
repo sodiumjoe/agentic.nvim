@@ -406,7 +406,8 @@ Configure the widget layout position and sizing:
 
 - `position` - Widget layout: `"right"` or `"left"` (vertical sidebar),
   `"bottom"` (horizontal panel), or `"stacked"` (chat over input at full width,
-  with the other panels between them)
+  with the other panels in a column to the right of the input, `stack_width_ratio`
+  of its width)
 - `width` - Sidebar width when `position` is right or left (percentage, decimal,
   or absolute)
 - `height` - Panel height when `position` is bottom, or the chat's opening

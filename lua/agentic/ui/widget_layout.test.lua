@@ -863,31 +863,129 @@ describe("WidgetLayout", function()
                 assert.equal(15, vim.api.nvim_win_get_height(win_nrs.input))
             end)
 
-            it("puts every panel between chat and input", function()
+            it(
+                "puts every panel in a column to the right of the input",
+                function()
+                    vim.o.lines = 60
+
+                    local win_nrs = {}
+                    WidgetLayout.open({
+                        buf_nrs = make_buf_nrs(true),
+                        win_nrs = win_nrs,
+                        position = "stacked",
+                        focus_prompt = false,
+                    })
+
+                    local input_pos =
+                        vim.api.nvim_win_get_position(win_nrs.input)
+                    local input_width =
+                        vim.api.nvim_win_get_width(win_nrs.input)
+                    local input_bottom = input_pos[1]
+                        + vim.api.nvim_win_get_height(win_nrs.input)
+                    local previous_row = input_pos[1] - 1
+                    local bottom
+                    for _, name in ipairs({
+                        "code",
+                        "files",
+                        "diagnostics",
+                        "todos",
+                    }) do
+                        local winid = win_nrs[name]
+                        assert.is_not_nil(winid)
+                        local pos = vim.api.nvim_win_get_position(winid)
+                        assert.equal(input_pos[2] + input_width + 1, pos[2])
+                        assert.is_true(pos[1] > previous_row)
+                        previous_row = pos[1]
+                        bottom = pos[1] + vim.api.nvim_win_get_height(winid)
+                    end
+                    assert.equal(input_bottom, bottom)
+                    assert.equal(
+                        WidgetLayout.calculate_height(
+                            Config.windows.input.height
+                        ),
+                        vim.api.nvim_win_get_height(win_nrs.input)
+                    )
+                    assert.equal(
+                        vim.o.columns,
+                        input_width
+                            + 1
+                            + vim.api.nvim_win_get_width(win_nrs.code)
+                    )
+                end
+            )
+
+            it("sizes each panel but the last to its content", function()
                 vim.o.lines = 60
+                local buf_nrs = make_buf_nrs(false)
+                vim.api.nvim_buf_set_lines(
+                    buf_nrs.code,
+                    0,
+                    -1,
+                    false,
+                    { "one", "two", "three" }
+                )
+                vim.api.nvim_buf_set_lines(
+                    buf_nrs.files,
+                    0,
+                    -1,
+                    false,
+                    { "files" }
+                )
 
                 local win_nrs = {}
                 WidgetLayout.open({
-                    buf_nrs = make_buf_nrs(true),
+                    buf_nrs = buf_nrs,
                     win_nrs = win_nrs,
                     position = "stacked",
                     focus_prompt = false,
                 })
 
-                -- The side layouts' order: diagnostics splits above input
-                -- after files does, so it lands between them.
-                local order =
-                    { "chat", "todos", "code", "files", "diagnostics", "input" }
-                local previous_row = -1
-                for _, name in ipairs(order) do
-                    local winid = win_nrs[name]
-                    assert.is_not_nil(winid)
-                    local pos = vim.api.nvim_win_get_position(winid)
-                    assert.is_true(pos[1] > previous_row)
-                    assert.equal(0, pos[2])
-                    previous_row = pos[1]
-                end
+                assert.equal(4, vim.api.nvim_win_get_height(win_nrs.code))
+                assert.equal(
+                    vim.api.nvim_win_get_height(win_nrs.input) - 4 - 1,
+                    vim.api.nvim_win_get_height(win_nrs.files)
+                )
             end)
+
+            it(
+                "keeps the column in order when a panel gains content",
+                function()
+                    vim.o.lines = 60
+                    local buf_nrs = make_buf_nrs(false)
+                    vim.api.nvim_buf_set_lines(
+                        buf_nrs.files,
+                        0,
+                        -1,
+                        false,
+                        { "files" }
+                    )
+
+                    local win_nrs = {}
+                    local params = {
+                        buf_nrs = buf_nrs,
+                        win_nrs = win_nrs,
+                        position = "stacked",
+                        focus_prompt = false,
+                    }
+                    WidgetLayout.open(params)
+                    assert.is_nil(win_nrs.code)
+
+                    vim.api.nvim_buf_set_lines(
+                        buf_nrs.code,
+                        0,
+                        -1,
+                        false,
+                        { "code" }
+                    )
+                    WidgetLayout.open(params)
+
+                    local code_pos = vim.api.nvim_win_get_position(win_nrs.code)
+                    local files_pos =
+                        vim.api.nvim_win_get_position(win_nrs.files)
+                    assert.equal(code_pos[2], files_pos[2])
+                    assert.is_true(code_pos[1] < files_pos[1])
+                end
+            )
 
             it("leaves the chat free to resize on both axes", function()
                 local win_nrs = {}
