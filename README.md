@@ -411,6 +411,8 @@ Configure the widget layout position and sizing:
   or absolute)
 - `height` - Panel height when `position` is bottom, or the chat's opening
   height when it is stacked (percentage, decimal, or absolute)
+- `input.height` - Input height when `position` is right, left or stacked
+  (percentage or decimal of the editor height, or absolute lines)
 
 ### Rotating Layouts dynamically at runtime
 

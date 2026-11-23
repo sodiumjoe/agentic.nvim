@@ -321,7 +321,8 @@ local function show_layout(params, position)
         input_opts.width = math.max(1, math.min(raw_width, chat_width - 1))
     else
         input_opts.split = "below"
-        input_opts.height = Config.windows.input.height
+        input_opts.height =
+            WidgetLayout.calculate_height(Config.windows.input.height)
     end
 
     get_or_create_window(win_nrs, "input", buf_nrs.input, input_opts, {

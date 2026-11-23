@@ -846,6 +846,23 @@ describe("WidgetLayout", function()
                 )
             end)
 
+            it("sizes the input as a fraction of the editor height", function()
+                vim.o.lines = 60
+                local saved_height = Config.windows.input.height
+                Config.windows.input.height = 0.25
+
+                local win_nrs = {}
+                WidgetLayout.open({
+                    buf_nrs = make_buf_nrs(false),
+                    win_nrs = win_nrs,
+                    position = "stacked",
+                    focus_prompt = false,
+                })
+                Config.windows.input.height = saved_height
+
+                assert.equal(15, vim.api.nvim_win_get_height(win_nrs.input))
+            end)
+
             it("puts every panel between chat and input", function()
                 vim.o.lines = 60
 

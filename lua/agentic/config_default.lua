@@ -129,7 +129,7 @@
 
 --- @class agentic.UserConfig.Windows.Input
 --- @field buffer_name? string|agentic.UserConfig.BufferNameFn
---- @field height number
+--- @field height number|string
 --- @field win_opts? agentic.UserConfig.WinOpts
 
 --- @class agentic.UserConfig.Windows.Code
