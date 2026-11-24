@@ -3018,6 +3018,15 @@ describe("agentic.ui.MessageWriter", function()
                 )
             end)
 
+            it("draws no border corner beside a closed group", function()
+                local ToolBlockBorder = require("agentic.ui.tool_block_border")
+                complete("corner-a")
+                complete("corner-b")
+                local first = block_layout("corner-a") + 1
+
+                assert.equal(" ", ToolBlockBorder.glyph_at(winid, first, 0))
+            end)
+
             it("keeps folds separate across agent text", function()
                 complete("text-a")
                 writer:write_message_chunk(make_update("between"))

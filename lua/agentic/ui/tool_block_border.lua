@@ -66,6 +66,24 @@ function ToolBlockBorder.glyph_for_line(bufnr, row, virtnum)
     return GLYPHS.VERTICAL
 end
 
+--- @param winid integer
+--- @param lnum integer
+--- @param virtnum integer
+--- @return string glyph
+function ToolBlockBorder.glyph_at(winid, lnum, virtnum)
+    if
+        virtnum == 0
+        and require("agentic.ui.tool_call_fold").group_starts_at(winid, lnum)
+    then
+        return BLANK
+    end
+    return ToolBlockBorder.glyph_for_line(
+        vim.api.nvim_win_get_buf(winid),
+        lnum - 1,
+        virtnum
+    )
+end
+
 --- @return string text
 local function render_statuscolumn()
     local bufnr = statuscolumn_bufnr()
@@ -73,8 +91,11 @@ local function render_statuscolumn()
         return BLANK
     end
 
-    local glyph =
-        ToolBlockBorder.glyph_for_line(bufnr, vim.v.lnum - 1, vim.v.virtnum)
+    local winid = vim.g.statusline_winid
+    local glyph = type(winid) == "number"
+            and vim.api.nvim_win_is_valid(winid)
+            and ToolBlockBorder.glyph_at(winid, vim.v.lnum, vim.v.virtnum)
+        or ToolBlockBorder.glyph_for_line(bufnr, vim.v.lnum - 1, vim.v.virtnum)
     if glyph == BLANK then
         return BLANK
     end

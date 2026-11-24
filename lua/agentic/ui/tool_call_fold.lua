@@ -131,6 +131,19 @@ local function blocks_within(bufnr, first, last)
     return found
 end
 
+--- @param winid integer
+--- @param lnum integer
+--- @return boolean
+function Fold.group_starts_at(winid, lnum)
+    return vim.api.nvim_win_call(winid, function()
+        if vim.fn.foldclosed(lnum) ~= lnum then
+            return false
+        end
+        local bufnr = vim.api.nvim_win_get_buf(winid)
+        return #blocks_within(bufnr, lnum, vim.fn.foldclosedend(lnum)) > 1
+    end)
+end
+
 --- @param count integer
 --- @param noun string
 --- @return string
