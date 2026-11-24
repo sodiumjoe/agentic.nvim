@@ -225,7 +225,8 @@ local has_line_plugin = nil
 
 --- @param winid integer
 --- @param text string
-local function set_winbar(winid, text)
+--- @param pad? boolean Keep an empty winbar as one blank row
+local function set_winbar(winid, text, pad)
     if not winid or not vim.api.nvim_win_is_valid(winid) then
         return
     end
@@ -241,7 +242,7 @@ local function set_winbar(winid, text)
     end
 
     if text == "" then
-        vim.wo[winid][0].winbar = ""
+        vim.wo[winid][0].winbar = pad and "%#Normal# " or ""
         return
     end
 
@@ -487,7 +488,11 @@ function WindowDecoration.render_header(
 
         local text = (header_text and header_text ~= "") and header_text or ""
 
-        set_winbar(winid, text)
+        set_winbar(
+            winid,
+            text,
+            window_name == "input" and Config.windows.input.top_padding == true
+        )
         -- The plain title, not the rich winbar text, whose "/" and "$" corrupt buffer basenames.
         set_buffer_name(
             bufnr,

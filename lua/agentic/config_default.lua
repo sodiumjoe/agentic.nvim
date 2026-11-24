@@ -130,6 +130,7 @@
 --- @class agentic.UserConfig.Windows.Input
 --- @field buffer_name? string|agentic.UserConfig.BufferNameFn
 --- @field height number|string
+--- @field top_padding? boolean Keep a blank row above the input when its header is empty
 --- @field win_opts? agentic.UserConfig.WinOpts
 
 --- @class agentic.UserConfig.Windows.Code

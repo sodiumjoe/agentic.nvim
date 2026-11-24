@@ -456,6 +456,39 @@ describe("WindowDecoration.render_header", function()
         ))
     end
 
+    --- @param top_padding boolean
+    --- @return string winbar
+    local function render_empty_input(top_padding)
+        child.lua(string.format(
+            [[
+            local WindowDecoration = require("agentic.ui.window_decoration")
+            local Config = require("agentic.config")
+
+            local bufnr = vim.api.nvim_create_buf(false, true)
+            vim.api.nvim_win_set_buf(0, bufnr)
+
+            Config.headers = Config.headers or {}
+            Config.headers.input = function()
+                return ""
+            end
+            Config.windows.input.top_padding = %s
+
+            WindowDecoration.render_header(bufnr, "input")
+        ]],
+            tostring(top_padding)
+        ))
+        child.flush()
+        return child.lua_get("vim.wo.winbar")
+    end
+
+    it("pads an empty input header with a blank winbar row", function()
+        assert.equal("%#Normal# ", render_empty_input(true))
+    end)
+
+    it("leaves an empty input header without a winbar by default", function()
+        assert.equal("", render_empty_input(false))
+    end)
+
     it("passes session_state as 2nd arg to header function", function()
         render_with_session_state("chat")
         child.flush()

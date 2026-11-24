@@ -414,6 +414,8 @@ Configure the widget layout position and sizing:
   height when it is stacked (percentage, decimal, or absolute)
 - `input.height` - Input height when `position` is right, left or stacked
   (percentage or decimal of the editor height, or absolute lines)
+- `input.top_padding` - Keep one blank row above the input text when the input
+  header renders empty (default `false`)
 
 ### Rotating Layouts dynamically at runtime
 
