@@ -238,6 +238,7 @@
 --- @class agentic.UserConfig.Folding
 --- @field tool_calls agentic.UserConfig.Folding.ToolCalls
 --- @field thinking agentic.UserConfig.Folding.Thinking
+--- @field group_adjacent? boolean Close adjacent folded tool calls and thoughts under one fold.
 
 --- Tool call title display configuration
 --- @class agentic.UserConfig.ToolCalls.Title
@@ -315,6 +316,7 @@
 --- @class (partial) agentic.PartialUserConfig.Folding: agentic.UserConfig.Folding
 --- @field tool_calls? agentic.PartialUserConfig.Folding.ToolCalls
 --- @field thinking? agentic.PartialUserConfig.Folding.Thinking
+--- @field group_adjacent? boolean
 
 --- @class (partial) agentic.PartialUserConfig.ToolCalls: agentic.UserConfig.ToolCalls
 --- @field title? agentic.PartialUserConfig.ToolCalls.Title
@@ -629,6 +631,7 @@ local ConfigDefault = {
         thinking = {
             enabled = false,
         },
+        group_adjacent = false,
     },
 
     tool_calls = {

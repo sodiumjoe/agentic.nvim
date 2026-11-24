@@ -2936,6 +2936,122 @@ describe("agentic.ui.MessageWriter", function()
             assert_fold_open("failed-open")
         end)
 
+        describe("grouping adjacent folds", function()
+            before_each(function()
+                Config.folding.group_adjacent = true
+            end)
+
+            --- @param tool_call_id string
+            local function complete(tool_call_id)
+                writer:write_tool_call_block({
+                    tool_call_id = tool_call_id,
+                    status = "completed",
+                    kind = "execute",
+                    argument = "ls",
+                    body = LONG_BODY,
+                })
+            end
+
+            --- @param lnum integer
+            --- @return integer start, integer finish, string text
+            local function closed_at(lnum)
+                local result = vim.api.nvim_win_call(winid, function()
+                    return {
+                        vim.fn.foldclosed(lnum),
+                        vim.fn.foldclosedend(lnum),
+                        vim.fn.foldtextresult(lnum),
+                    }
+                end)
+                return result[1], result[2], result[3]
+            end
+
+            it(
+                "closes adjacent folded tool calls under one labelled fold",
+                function()
+                    complete("group-a")
+                    complete("group-b")
+
+                    local first = block_layout("group-a") + 1
+                    local _, _, _, last = block_layout("group-b")
+                    local start, finish, text = closed_at(first)
+                    assert.equal(first, start)
+                    assert.equal(last + 1, finish)
+                    assert.equal(
+                        string.format(
+                            "  2 tool calls · %d lines",
+                            finish - start + 1
+                        ),
+                        text
+                    )
+
+                    vim.api.nvim_win_call(winid, function()
+                        vim.api.nvim_win_set_cursor(winid, { first, 0 })
+                        vim.cmd("normal! zo")
+                    end)
+                    assert_fold_closed("group-a")
+                    assert_fold_closed("group-b")
+                end
+            )
+
+            it("counts thoughts and tool calls in the group label", function()
+                Config.folding.thinking = { enabled = true }
+                writer:write_message_chunk(
+                    make_thought_update("one\ntwo\nthree")
+                )
+                local thought = vim.api.nvim_buf_get_extmarks(
+                    bufnr,
+                    vim.api.nvim_create_namespace("agentic_thinking"),
+                    0,
+                    -1,
+                    {}
+                )[1][2] + 1
+                complete("mixed-a")
+
+                local start, finish, text = closed_at(thought)
+                assert.equal(thought, start)
+                assert.equal(
+                    string.format(
+                        "  1 tool call · 1 thought · %d lines",
+                        finish - start + 1
+                    ),
+                    text
+                )
+            end)
+
+            it("keeps folds separate across agent text", function()
+                complete("text-a")
+                writer:write_message_chunk(make_update("between"))
+                complete("text-b")
+
+                assert_fold_closed("text-a")
+                assert_fold_closed("text-b")
+            end)
+
+            it("leaves a group the user opened", function()
+                complete("open-a")
+                complete("open-b")
+                local first = block_layout("open-a") + 1
+                vim.api.nvim_win_call(winid, function()
+                    vim.api.nvim_win_set_cursor(winid, { first, 0 })
+                    vim.cmd("normal! zo")
+                end)
+
+                complete("open-c")
+
+                assert.equal(-1, (closed_at(first)))
+                assert_fold_closed("open-c")
+            end)
+
+            it("keeps each fold separate when grouping is off", function()
+                Config.folding.group_adjacent = false
+                complete("off-a")
+                complete("off-b")
+
+                assert_fold_closed("off-a")
+                assert_fold_closed("off-b")
+            end)
+        end)
+
         it("folds failed updates when fold_on_error is enabled", function()
             Config.folding.tool_calls.fold_on_error = true
 

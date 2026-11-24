@@ -612,6 +612,7 @@ opts = {
     thinking = {
       enabled = false,
     },
+    group_adjacent = false,
   },
 }
 ```
@@ -623,6 +624,11 @@ Set `threshold = 0` to always fold completed calls, and failed calls when
 Diff tool calls stay open by default. Set `tool_calls.fold_completed_diffs =
 true` to fold a diff once its tool call completes, including when the
 completion arrives as a status-only update. The same `threshold` applies.
+
+Set `group_adjacent = true` to close a run of folded tool calls and thinking
+blocks, separated only by blank lines, under one fold labeled with what it holds,
+for example `4 tool calls · 1 thought · 38 lines`. `zo` opens the group to the
+individual folds. A block that folds next to a group you opened leaves it open.
 
 Set `thinking.enabled = true` to fold each thinking block once the agent moves
 on to a message or tool call, including thinking blocks replayed from history.

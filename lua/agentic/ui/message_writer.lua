@@ -212,7 +212,12 @@ function MessageWriter:_fold_pending_thoughts()
             { details = true }
         )
         if mark[3] and mark[3].end_row then
-            Fold.close_range(self.bufnr, mark[1] + 1, mark[3].end_row + 1)
+            Fold.close_range(
+                self.bufnr,
+                mark[1] + 1,
+                mark[3].end_row + 1,
+                "thought"
+            )
         end
         vim.api.nvim_buf_del_extmark(self.bufnr, NS_PENDING_THOUGHT_FOLDS, id)
     end
@@ -621,7 +626,8 @@ function MessageWriter:write_tool_call_block(tool_call_block)
             Fold.close_range(
                 bufnr,
                 start_row + ToolCallBlocks.HEADER_HEIGHT,
-                end_row
+                end_row,
+                "tool"
             )
             tool_call_block.has_fold = true
         end
@@ -812,7 +818,8 @@ function MessageWriter:update_tool_call_block(tool_call_block, opts)
                 Fold.close_range(
                     bufnr,
                     start_row + ToolCallBlocks.HEADER_HEIGHT,
-                    old_end_row
+                    old_end_row,
+                    "tool"
                 )
                 tracker.has_fold = true
             end
@@ -881,7 +888,8 @@ function MessageWriter:update_tool_call_block(tool_call_block, opts)
             Fold.close_range(
                 bufnr,
                 start_row + ToolCallBlocks.HEADER_HEIGHT,
-                new_end_row
+                new_end_row,
+                "tool"
             )
             tracker.has_fold = true
         end
