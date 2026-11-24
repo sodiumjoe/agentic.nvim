@@ -240,6 +240,7 @@
 --- @field tool_calls agentic.UserConfig.Folding.ToolCalls
 --- @field thinking agentic.UserConfig.Folding.Thinking
 --- @field group_adjacent? boolean Close adjacent folded tool calls and thoughts under one fold.
+--- @field group_icon? string Gutter icon beside a closed group; empty draws nothing.
 
 --- Tool call title display configuration
 --- @class agentic.UserConfig.ToolCalls.Title
@@ -318,6 +319,7 @@
 --- @field tool_calls? agentic.PartialUserConfig.Folding.ToolCalls
 --- @field thinking? agentic.PartialUserConfig.Folding.Thinking
 --- @field group_adjacent? boolean
+--- @field group_icon? string
 
 --- @class (partial) agentic.PartialUserConfig.ToolCalls: agentic.UserConfig.ToolCalls
 --- @field title? agentic.PartialUserConfig.ToolCalls.Title

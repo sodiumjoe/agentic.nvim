@@ -1,3 +1,4 @@
+local Config = require("agentic.config")
 local Theme = require("agentic.theme")
 local ToolCallBlocks = require("agentic.ui.tool_call_blocks")
 
@@ -75,7 +76,8 @@ function ToolBlockBorder.glyph_at(winid, lnum, virtnum)
         virtnum == 0
         and require("agentic.ui.tool_call_fold").group_starts_at(winid, lnum)
     then
-        return BLANK
+        local icon = Config.folding and Config.folding.group_icon
+        return type(icon) == "string" and icon ~= "" and icon or BLANK
     end
     return ToolBlockBorder.glyph_for_line(
         vim.api.nvim_win_get_buf(winid),

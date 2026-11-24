@@ -3025,6 +3025,8 @@ describe("agentic.ui.MessageWriter", function()
                 local first = block_layout("corner-a") + 1
 
                 assert.equal(" ", ToolBlockBorder.glyph_at(winid, first, 0))
+                Config.folding.group_icon = "G"
+                assert.equal("G", ToolBlockBorder.glyph_at(winid, first, 0))
             end)
 
             it("keeps folds separate across agent text", function()
