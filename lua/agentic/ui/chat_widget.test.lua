@@ -1210,6 +1210,67 @@ describe("agentic.ui.ChatWidget", function()
             assert.equal(50, vim.api.nvim_win_get_width(widget.win_nrs.chat))
         end)
 
+        describe("scroll position across hide and show", function()
+            local saved_auto_scroll
+
+            before_each(function()
+                saved_auto_scroll = Config.auto_scroll
+                Config.auto_scroll = { threshold = 10 }
+            end)
+
+            after_each(function()
+                Config.auto_scroll = saved_auto_scroll
+            end)
+
+            --- @param count integer
+            local function append(count)
+                local chat = widget.buf_nrs.chat
+                vim.bo[chat].modifiable = true
+                local lines = {}
+                for i = 1, count do
+                    lines[i] = "line " .. i
+                end
+                vim.api.nvim_buf_set_lines(chat, -1, -1, false, lines)
+            end
+
+            --- @return integer cursor, integer last_visible, integer line_count
+            local function chat_view()
+                local winid = widget.win_nrs.chat
+                vim.cmd("redraw")
+                return vim.api.nvim_win_get_cursor(winid)[1],
+                    vim.fn.line("w$", winid),
+                    vim.api.nvim_buf_line_count(widget.buf_nrs.chat)
+            end
+
+            it("shows the end again when the chat followed it", function()
+                widget:show({ focus_prompt = false })
+                append(200)
+                vim.api.nvim_win_call(widget.win_nrs.chat, function()
+                    vim.cmd("normal! G")
+                end)
+
+                widget:hide()
+                append(30)
+                widget:show({ focus_prompt = false })
+
+                local cursor, last_visible, line_count = chat_view()
+                assert.equal(line_count, cursor)
+                assert.equal(line_count, last_visible)
+            end)
+
+            it("leaves a chat the reader scrolled up in", function()
+                widget:show({ focus_prompt = false })
+                append(200)
+                vim.api.nvim_win_set_cursor(widget.win_nrs.chat, { 40, 0 })
+
+                widget:hide()
+                widget:show({ focus_prompt = false })
+
+                local cursor = chat_view()
+                assert.is_true(cursor < 150)
+            end)
+        end)
+
         it("inherits the stored width of an existing session", function()
             widget:show({ focus_prompt = false })
             BufHelpers.win_set_width(widget.win_nrs.chat, 50)

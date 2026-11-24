@@ -43,6 +43,7 @@ local WidgetLayout = require("agentic.ui.widget_layout")
 --- @field _closing? boolean True during programmatic window closes
 --- @field _avoid_auto_close_cmd fun(self: agentic.ui.ChatWidget, fn: fun())
 --- @field _hidden_chat_winid? integer
+--- @field _follows_on_show? boolean
 --- @field size? agentic.ui.ChatWidget.Size Size to reopen at, refreshed on every `hide`
 --- @field session_key? integer Registry key, published by `SessionRegistry.create`
 --- @field name_suffixed? boolean Sticky latch owned by `WindowDecoration`: once a second session coexisted, this widget's buffer names keep their " (N)" suffix. Never cleared
@@ -98,6 +99,31 @@ function ChatWidget:is_cursor_in_widget()
     return self:_is_widget_buffer(vim.api.nvim_get_current_buf())
 end
 
+--- @param winid integer|nil
+--- @return boolean
+function ChatWidget:_follows_end(winid)
+    local threshold = Config.auto_scroll and Config.auto_scroll.threshold
+    if
+        not winid
+        or not vim.api.nvim_win_is_valid(winid)
+        or not threshold
+        or threshold <= 0
+    then
+        return false
+    end
+    local cursor = vim.api.nvim_win_get_cursor(winid)[1]
+    return vim.api.nvim_buf_line_count(self.buf_nrs.chat) - cursor <= threshold
+end
+
+--- @param winid integer|nil
+local function scroll_to_end(winid)
+    if winid and vim.api.nvim_win_is_valid(winid) then
+        vim.api.nvim_win_call(winid, function()
+            vim.cmd("noautocmd normal! G0zb")
+        end)
+    end
+end
+
 function ChatWidget:_close_hidden_chat_window()
     local winid = self._hidden_chat_winid
     self._hidden_chat_winid = nil
@@ -115,6 +141,11 @@ end
 function ChatWidget:show(opts)
     opts = opts or {}
 
+    local follows = self._follows_on_show
+    if follows == nil then
+        follows = self:_follows_end(self._hidden_chat_winid)
+    end
+    self._follows_on_show = nil
     self:_close_hidden_chat_window()
 
     self.size = self.size or self:_inherited_size()
@@ -155,6 +186,10 @@ function ChatWidget:show(opts)
         and not visible_tab
 
     WidgetLayout.open(params)
+
+    if follows then
+        scroll_to_end(self.win_nrs.chat)
+    end
 
     if reclaim_fallback then
         self:_reclaim_fallback_windows()
@@ -296,6 +331,10 @@ function ChatWidget:hide(keep_insert, tabpage)
     end
 
     self:_remember_size()
+    local follows = self._follows_on_show
+    if self.win_nrs.chat and vim.api.nvim_win_is_valid(self.win_nrs.chat) then
+        follows = self:_follows_end(self.win_nrs.chat)
+    end
 
     self:_ensure_fallback_window(tabpage)
 
@@ -309,6 +348,10 @@ function ChatWidget:hide(keep_insert, tabpage)
         self.buf_nrs.chat,
         self.current_position
     )
+    if follows then
+        scroll_to_end(self._hidden_chat_winid)
+    end
+    self._follows_on_show = follows
 end
 
 --- Closing a tab's last window destroys that tab, silently when it is not the current one.
