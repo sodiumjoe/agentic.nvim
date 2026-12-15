@@ -84,13 +84,26 @@ end
 --- @param options agentic.acp.PermissionOption[]
 --- @return agentic.acp.PermissionOption[]
 function PermissionManager._sort_permission_options(options)
-    local sorted = vim.list_extend({}, options)
+    local indexed = {}
+    for index, option in ipairs(options) do
+        indexed[index] = {
+            option = option,
+            index = index,
+            priority = PERMISSION_KIND_PRIORITY[option.kind] or 999,
+        }
+    end
 
-    table.sort(sorted, function(a, b)
-        local priority_a = PERMISSION_KIND_PRIORITY[a.kind] or 999
-        local priority_b = PERMISSION_KIND_PRIORITY[b.kind] or 999
-        return priority_a < priority_b
+    table.sort(indexed, function(a, b)
+        if a.priority ~= b.priority then
+            return a.priority < b.priority
+        end
+        return a.index < b.index
     end)
+
+    local sorted = {}
+    for index, entry in ipairs(indexed) do
+        sorted[index] = entry.option
+    end
 
     return sorted
 end

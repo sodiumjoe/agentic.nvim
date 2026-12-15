@@ -978,6 +978,48 @@ describe("agentic.ui.PermissionManager", function()
         )
     end)
 
+    describe("_sort_permission_options", function()
+        it("orders by kind and keeps provider order within a kind", function()
+            local options = {
+                { optionId = "exit-plan-clear-auto", kind = "allow_always" },
+                { optionId = "exit-plan-auto", kind = "allow_always" },
+                { optionId = "exit-plan-accept-edits", kind = "allow_always" },
+                { optionId = "exit-plan-default", kind = "allow_once" },
+                { optionId = "odd", kind = "custom" },
+                { optionId = "reject", kind = "reject_once" },
+            }
+
+            local ids = vim.tbl_map(function(option)
+                return option.optionId
+            end, PermissionManager._sort_permission_options(options))
+
+            assert.same({
+                "exit-plan-default",
+                "exit-plan-clear-auto",
+                "exit-plan-auto",
+                "exit-plan-accept-edits",
+                "reject",
+                "odd",
+            }, ids)
+        end)
+
+        it("keeps provider order among many options of one kind", function()
+            local options = {}
+            local expected = {}
+            for i = 1, 12 do
+                local id = "always-" .. i
+                options[#options + 1] = { optionId = id, kind = "allow_always" }
+                expected[#expected + 1] = id
+            end
+
+            local ids = vim.tbl_map(function(option)
+                return option.optionId
+            end, PermissionManager._sort_permission_options(options))
+
+            assert.same(expected, ids)
+        end)
+    end)
+
     describe("clear", function()
         it("fires all pending callbacks with nil and clears state", function()
             seed_block("tc-1")
