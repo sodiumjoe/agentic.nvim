@@ -78,8 +78,7 @@ describe("agentic.ui.StatusAnimation", function()
         if #marks == 0 then
             return nil
         end
-        local virt_lines = marks[1][4].virt_lines
-        return virt_lines and virt_lines[2]
+        return marks[1][4].virt_text
     end
 
     describe("keeps one live frame chain across restart and stop", function()
@@ -204,50 +203,22 @@ describe("agentic.ui.StatusAnimation", function()
         end)
 
         it(
-            "renders for a buffer whose only window is in another tab",
+            "draws end-of-line virt_text on the last line, no virt_lines",
             function()
-                vim.cmd("tabnew")
-                vim.api.nvim_win_set_buf(vim.api.nvim_get_current_win(), bufnr)
-                vim.cmd("tabprevious")
-
                 animation:start("generating")
 
-                local chunks = animation_chunks()
-                assert.is_not_nil(chunks)
-                ---@cast chunks table
-                -- Padding + spinner text: window measured despite living in
-                -- another tabpage.
-                assert.equal(2, #chunks)
+                local marks = extmarks()
+                assert.equal(1, #marks)
+                assert.equal(
+                    vim.api.nvim_buf_line_count(bufnr) - 1,
+                    marks[1][2]
+                )
+                assert.equal("eol", marks[1][4].virt_text_pos)
+                assert.is_nil(marks[1][4].virt_lines)
+                assert.is_true(
+                    marks[1][4].virt_text[1][1]:find("generating") ~= nil
+                )
             end
         )
-
-        it("renders without padding when no window shows the buffer", function()
-            animation:start("generating")
-
-            local chunks = animation_chunks()
-            assert.is_not_nil(chunks)
-            ---@cast chunks table
-            assert.equal(1, #chunks)
-            assert.is_true(chunks[1][1]:find("generating") ~= nil)
-        end)
-
-        it("ignores a hidden float when measuring padding", function()
-            track_win(vim.api.nvim_open_win(bufnr, false, {
-                relative = "editor",
-                row = 1,
-                col = 1,
-                width = 40,
-                height = 3,
-                focusable = false,
-                hide = true,
-            }))
-
-            animation:start("generating")
-
-            local chunks = animation_chunks()
-            assert.is_not_nil(chunks)
-            ---@cast chunks table
-            assert.equal(1, #chunks)
-        end)
     end)
 end)

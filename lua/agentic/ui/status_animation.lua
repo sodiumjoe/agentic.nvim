@@ -1,4 +1,3 @@
-local BufHelpers = require("agentic.utils.buf_helpers")
 local Config = require("agentic.config")
 local Theme = require("agentic.theme")
 
@@ -108,8 +107,8 @@ function StatusAnimation:_move_to_last_line()
 
     vim.api.nvim_buf_set_extmark(self._bufnr, NS_ANIMATION, last, 0, {
         id = self._extmark_id,
-        virt_lines = mark[3].virt_lines,
-        virt_lines_above = false,
+        virt_text = mark[3].virt_text,
+        virt_text_pos = "eol",
     })
 end
 
@@ -137,30 +136,13 @@ function StatusAnimation:_render_frame(epoch)
 
     local virt_text = { { display_text, hl_group } }
 
-    -- A background session animates in its own tab, so the centring padding must measure that window.
-    local winid = BufHelpers.find_visible_win(self._bufnr)
-    if winid then
-        local win_width = vim.api.nvim_win_get_width(winid)
-        local text_width = vim.fn.strdisplaywidth(display_text)
-        if win_width > text_width then
-            local padding = math.floor((win_width - text_width) / 2)
-            table.insert(virt_text, 1, { string.rep(" ", padding), "Normal" })
-        end
-    end
-
     local delay = TIMING[self._state] or TIMING.generating
-
-    local virt_lines = {
-        { { "" } },
-        virt_text,
-        { { "" } },
-    }
 
     self._extmark_id =
         vim.api.nvim_buf_set_extmark(self._bufnr, NS_ANIMATION, line_num, 0, {
             id = self._extmark_id,
-            virt_lines = virt_lines,
-            virt_lines_above = false,
+            virt_text = virt_text,
+            virt_text_pos = "eol",
         })
 
     self._next_frame_handle = vim.defer_fn(function()

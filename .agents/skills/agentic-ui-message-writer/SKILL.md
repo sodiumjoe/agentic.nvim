@@ -20,8 +20,7 @@ redirection, see `lua/agentic/ui/AGENTS.md` and skill
 - Position the cursor with `G0zb`, not `G$zb`.
 - Keep the cursor on the trailing `""` line below the last block, never inside a
   tool-call block.
-- Set `scrolloff = 4` on chat to leave room for spinner virt_lines below the
-  cursor.
+- Set `scrolloff = 4` on chat to leave room above the cursor.
 - Capture auto-scroll state before a mutation and apply it after the mutation in
   the same tick. No `vim.schedule` between them. A mutation that keeps the line
   count (`repaint_status_row`) skips the capture/apply pair. The threshold must
