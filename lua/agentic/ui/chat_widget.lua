@@ -187,12 +187,12 @@ function ChatWidget:show(opts)
 
     WidgetLayout.open(params)
 
-    if follows then
-        scroll_to_end(self.win_nrs.chat)
-    end
-
     if reclaim_fallback then
         self:_reclaim_fallback_windows()
+    end
+
+    if follows then
+        scroll_to_end(self.win_nrs.chat)
     end
 end
 

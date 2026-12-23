@@ -2132,6 +2132,8 @@ describe("agentic.SessionRegistry one-shot lifecycle", function()
         local Config
         local ChatWidget
         local original_position
+        --- @type string
+        local original_splitkeep
         --- @type table<integer, boolean>
         local baseline_bufs
         --- @type integer
@@ -2187,6 +2189,7 @@ describe("agentic.SessionRegistry one-shot lifecycle", function()
             ChatWidget = require("agentic.ui.chat_widget")
             original_position = Config.windows.position
             Config.windows.position = "stacked"
+            original_splitkeep = vim.go.splitkeep
             baseline_bufs = {}
             for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
                 baseline_bufs[bufnr] = true
@@ -2226,6 +2229,7 @@ describe("agentic.SessionRegistry one-shot lifecycle", function()
                 end
             end
             Config.windows.position = original_position
+            vim.go.splitkeep = original_splitkeep
         end)
 
         it("commits a replacement into the same tab", function()
@@ -2247,6 +2251,40 @@ describe("agentic.SessionRegistry one-shot lifecycle", function()
             assert.equal(tabpage, vim.api.nvim_get_current_tabpage())
             assert.same({}, non_widget_wins(tabpage))
         end)
+
+        it(
+            "keeps a target that followed its end at the end when its fallback closes",
+            function()
+                vim.go.splitkeep = "screen"
+                local source = visible_source()
+
+                local target = SessionRegistry.replace(
+                    source,
+                    "claude-acp",
+                    { kind = "new" },
+                    { agent = new_agent("Injected") }
+                )
+                local chat = target.widget.buf_nrs.chat
+                local lines = {}
+                for i = 1, 300 do
+                    lines[i] = "line " .. i
+                end
+                vim.bo[chat].modifiable = true
+                vim.api.nvim_buf_set_lines(chat, 0, -1, false, lines)
+                vim.api.nvim_win_call(
+                    target.widget._hidden_chat_winid,
+                    function()
+                        vim.cmd("normal! G")
+                    end
+                )
+                target.ready_callback(target)
+
+                local winid = target.widget.win_nrs.chat
+                assert.same({}, non_widget_wins(tabpage))
+                assert.equal(300, vim.api.nvim_win_get_cursor(winid)[1])
+                assert.equal(300, vim.fn.line("w$", winid))
+            end
+        )
 
         it("keeps a retained source hidden", function()
             local source = visible_source()
